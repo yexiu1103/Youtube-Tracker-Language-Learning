@@ -4,7 +4,7 @@ import Flag from './Flag';
 /** Màn hình chọn ngôn ngữ hiện mỗi lần mở website. */
 export default function LanguagePicker({ onPick }: { onPick: (lang: Language) => void }) {
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-stone-50 px-6 pb-safe pt-safe">
+    <div className="flex min-h-screen flex-col supports-[height:100dvh]:min-h-[100dvh] items-center justify-center bg-stone-50 px-6 pb-safe pt-safe">
       <h1 className="text-center text-2xl font-bold tracking-tight text-stone-900">Hôm nay học gì?</h1>
       <div className="mt-8 grid w-full max-w-sm gap-3">
         {LANGUAGE_LIST.map((l) => (

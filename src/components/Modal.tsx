@@ -38,7 +38,7 @@ export default function Modal({ open, title, onClose, children, locked = false, 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:pb-5 ${size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
+        className={`max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-[calc(1.25rem_+_env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:pb-5 ${size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-md'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-3">

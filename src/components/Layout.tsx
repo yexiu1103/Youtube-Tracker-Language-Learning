@@ -15,7 +15,7 @@ export default function Layout() {
   );
 
   return (
-    <div className="min-h-[100dvh] bg-stone-50">
+    <div className="min-h-screen bg-stone-50 supports-[height:100dvh]:min-h-[100dvh]">
       {isWatch ? (
         <main className="mx-auto w-full max-w-7xl">{content}</main>
       ) : (

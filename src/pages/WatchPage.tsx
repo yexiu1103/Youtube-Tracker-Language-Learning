@@ -30,7 +30,10 @@ const TABS: { key: TabKey; label: string; icon: typeof BookOpenText }[] = [
 ];
 
 /** Chiều cao vùng học = toàn màn hình trừ Footer (4rem) và safe-area iOS */
-const PAGE_HEIGHT = 'h-[calc(100dvh_-_4rem_-_env(safe-area-inset-bottom))]';
+// Dự phòng bằng vh cho trình duyệt chưa hỗ trợ dvh (Safari iOS < 15.4, Chrome cũ, trình duyệt trong Zalo/Messenger…);
+// thiếu dự phòng này thì chiều cao bị bỏ trống và khung transcript co về 0px.
+const PAGE_HEIGHT =
+  'h-[calc(100vh_-_4rem_-_env(safe-area-inset-bottom))] supports-[height:100dvh]:h-[calc(100dvh_-_4rem_-_env(safe-area-inset-bottom))]';
 
 function groupBySentence<T extends { sentence_index: number }>(items: T[]): Map<number, T[]> {
   const map = new Map<number, T[]>();
@@ -187,7 +190,7 @@ function WatchPage({ videoId }: { videoId: string }) {
         <div className="flex justify-center bg-black lg:overflow-hidden lg:rounded-2xl lg:shadow-sm">
           {/* Giới hạn video ~40% chiều cao màn hình (ngoài desktop 2 cột) để luôn chừa chỗ cho 3 tab
               — tránh trường hợp cửa sổ rộng nhưng thấp làm khung transcript cao 0px */}
-          <div className="w-full max-w-[calc(40dvh*16/9)] lg:max-w-none">
+          <div className="w-full max-lg:max-w-[calc(40vh*16/9)] max-lg:supports-[height:100dvh]:max-w-[calc(40dvh*16/9)]">
             <YouTubePlayer
               youtubeVideoId={video.youtube_video_id}
               startSeconds={startSeconds}
@@ -245,7 +248,8 @@ function WatchPage({ videoId }: { videoId: string }) {
       </div>
 
       {/* ===== Cột phải: 3 Tab ===== */}
-      <div className="flex min-h-0 flex-1 flex-col bg-white lg:overflow-hidden lg:rounded-2xl lg:shadow-sm lg:ring-1 lg:ring-stone-200">
+      {/* min-h-[16rem]: dù chiều cao trang tính sai, khung tab vẫn đủ chỗ hiện transcript */}
+      <div className="flex min-h-[16rem] flex-1 flex-col bg-white lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:shadow-sm lg:ring-1 lg:ring-stone-200">
         {!lesson ? (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
             <LessonImportForm videoId={video.id} existing={null} onSaved={handleLessonSaved} />
