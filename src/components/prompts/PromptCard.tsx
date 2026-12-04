@@ -40,37 +40,38 @@ export default function PromptCard({ prompt, onEdit, onDelete }: PromptCardProps
             <h2 className="font-semibold leading-snug text-stone-900">{prompt.title}</h2>
             {prompt.description && <p className="mt-1 text-sm text-stone-500">{prompt.description}</p>}
           </div>
-          <div className="flex shrink-0 gap-0.5">
-            <button
-              type="button"
-              onClick={() => onEdit(prompt)}
-              className="rounded-full p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
-              aria-label={`Sửa prompt ${prompt.title}`}
-            >
-              <Pencil className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(prompt)}
-              className="rounded-full p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600"
-              aria-label={`Xóa prompt ${prompt.title}`}
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onDelete(prompt)}
+            className="shrink-0 rounded-full p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600"
+            aria-label={`Xóa prompt ${prompt.title}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleCopy()}
-          className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold shadow-sm transition-colors active:scale-[0.99] ${
-            copied ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-700 text-white hover:bg-emerald-800'
-          }`}
-          aria-live="polite"
-        >
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          {copied ? 'Đã copy!' : 'Copy Prompt'}
-        </button>
+        <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            className={`flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold shadow-sm transition-colors active:scale-[0.99] ${
+              copied ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-700 text-white hover:bg-emerald-800'
+            }`}
+            aria-live="polite"
+          >
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {copied ? 'Đã copy!' : 'Copy Prompt'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onEdit(prompt)}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-stone-700 shadow-sm ring-1 ring-stone-200 hover:bg-stone-50"
+            aria-label={`Sửa prompt ${prompt.title}`}
+          >
+            <Pencil className="h-4 w-4" />
+            Sửa
+          </button>
+        </div>
       </div>
 
       <div className="border-t border-stone-100 bg-stone-50">
