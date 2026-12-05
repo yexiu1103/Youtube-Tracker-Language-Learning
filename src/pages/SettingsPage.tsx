@@ -176,7 +176,7 @@ export default function SettingsPage() {
         message={
           pendingDelete
             ? `Prompt “${pendingDelete.title}” sẽ bị xóa vĩnh viễn.${
-                pendingDelete.is_default ? ' Nếu xóa hết, prompt mặc định sẽ được nạp lại tự động.' : ''
+                pendingDelete.is_default ? ' Nếu xóa hết sẽ dùng prompt mặc định.' : ''
               }`
             : ''
         }

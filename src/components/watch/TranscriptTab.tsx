@@ -125,7 +125,7 @@ export default function TranscriptTab({
             {isOpen && (
               <div className="space-y-1.5 pb-3 pl-[3.25rem] pr-3">
                 {vocab.length === 0 && grammar.length === 0 ? (
-                  <p className="text-xs text-stone-400">Câu này không có từ vựng hay ngữ pháp được đánh dấu.</p>
+                  <p className="text-xs text-stone-400">Không có từ vựng và ngữ pháp mới.</p>
                 ) : (
                   <>
                     {vocab.map((v, i) => (

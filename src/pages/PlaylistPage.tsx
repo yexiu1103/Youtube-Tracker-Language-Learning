@@ -153,7 +153,7 @@ export default function PlaylistPage() {
               <EmptyState
                 icon={ListVideo}
                 title="Playlist chưa có video"
-                description='Bấm "Cập nhật Playlist" để lấy video mới nhất từ YouTube.'
+                description='Bấm "Cập nhật Playlist" để cập nhật video mới nhất từ YouTube.'
               />
             ) : (
               <ul className="space-y-2">

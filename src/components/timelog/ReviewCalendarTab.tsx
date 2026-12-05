@@ -109,15 +109,14 @@ export default function ReviewCalendarTab() {
 
       {notice && (
         <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm font-semibold text-rose-700" role="alert">
-          Ngày {formatShortDate(notice.targetDate)} đã có video ôn tập. “{notice.title}” đã được chuyển sang ngày trống gần
-          nhất: {formatShortDate(notice.finalDate)}.
+          Ngày {formatShortDate(notice.targetDate)} đã có video ôn tập. “{notice.title}” được chuyển sang ngày: {formatShortDate(notice.finalDate)}.
         </div>
       )}
 
       <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200/70">
         <h2 className="text-sm font-semibold text-stone-900">Video ôn ngày {formatShortDate(selected)}</h2>
         {onSelected.length === 0 ? (
-          <p className="py-6 text-center text-sm text-stone-500">Không có video ôn tập trong ngày này.</p>
+          <p className="py-6 text-center text-sm text-stone-500">Không có video ôn tập.</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {onSelected.map((v) => {
@@ -176,7 +175,7 @@ export default function ReviewCalendarTab() {
           aria-expanded={showMastered}
           className="flex w-full items-center justify-between gap-2 p-4 text-left text-sm font-semibold text-stone-900"
         >
-          Video đã hoàn thành ôn tập ({review.mastered.length})
+          Video đã ôn tập ({review.mastered.length})
           <ChevronDown className={`h-4 w-4 text-stone-400 transition-transform ${showMastered ? 'rotate-180' : ''}`} />
         </button>
         {showMastered && (

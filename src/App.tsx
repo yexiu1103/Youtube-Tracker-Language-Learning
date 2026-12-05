@@ -28,7 +28,7 @@ function OverdueReviewNotice({ language }: { language: Language }) {
     void ensureOverdueSynced(language).then((count) => {
       if (cancelled || count === 0 || overdueNotified.has(language)) return;
       overdueNotified.add(language);
-      toast.info(`Đã dời ${count} video ôn tập bị trễ sang hôm nay`);
+      toast.info(`Đã chuyển ${count} video ôn tập bị trễ sang hôm nay`);
     });
     return () => {
       cancelled = true;

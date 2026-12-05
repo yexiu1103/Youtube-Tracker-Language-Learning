@@ -79,7 +79,7 @@ export default function NoteLibrary({ groups, onDelete }: NoteLibraryProps) {
       <EmptyState
         icon={NotebookPen}
         title="Ghi chú đang trống"
-        description="Vào Trang học tập của một video và bấm ★ Lưu ở từ vựng hoặc ngữ pháp để thêm thẻ."
+        description="Vào Trang học tập của video và bấm ★ Lưu ở từ vựng hoặc ngữ pháp để thêm thẻ."
         action={
           <Link to="/" className="inline-block rounded-lg px-3 py-2.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50">
             Mở Thư viện

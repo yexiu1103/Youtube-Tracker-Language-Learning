@@ -108,12 +108,11 @@ export default function ReviewScheduleDialog({
         {shift && (
           <div className="mt-3 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm font-semibold text-rose-700" role="alert">
             <p>
-              Ngày {formatShortDate(shift.targetDate)} đã có video ôn tập. Hệ thống đã tự động chuyển sang ngày trống gần
-              nhất: {formatShortDate(shift.finalDate)}.
+              Ngày {formatShortDate(shift.targetDate)} đã có video ôn tập. Chuyển sang ngày: {formatShortDate(shift.finalDate)}.
             </p>
             {shift.shiftDays >= 3 && (
               <p className="mt-1.5 text-xs">
-                Lịch đang dày (bị đẩy lùi {shift.shiftDays} ngày) — nên giữ tối đa 1–2 video mới/tuần.
+                Lịch bị lùi {shift.shiftDays} ngày — nên thêm tối đa 1–2 video mới/tuần.
               </p>
             )}
           </div>

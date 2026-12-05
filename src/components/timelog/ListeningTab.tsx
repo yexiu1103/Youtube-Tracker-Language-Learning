@@ -270,7 +270,7 @@ export default function ListeningTab() {
       {todayMinutes >= todayGoal && pendingReviews.length > 0 && (
         <section className="rounded-2xl bg-white p-4 ring-1 ring-stone-200/70">
           <p className="text-sm font-medium text-stone-800">
-            Đã đủ phút nghe, còn {pendingReviews.length} video ôn tập chưa hoàn thành
+            Đủ phút nghe. Còn {pendingReviews.length} video ôn tập.
           </p>
           <ul className="mt-2 divide-y divide-stone-100">
             {pendingReviews.map((v) => (
@@ -293,7 +293,7 @@ export default function ListeningTab() {
         </div>
         <div className="rounded-xl bg-white p-3 ring-1 ring-stone-200/70">
           <p className="text-lg font-bold tabular-nums text-stone-900">{monthSummary.activeDays}</p>
-          <p className="text-[11px] text-stone-500">ngày có nghe</p>
+          <p className="text-[11px] text-stone-500">ngày học</p>
         </div>
         <div className="rounded-xl bg-white p-3 ring-1 ring-stone-200/70">
           <p className="text-lg font-bold tabular-nums text-emerald-700">{monthSummary.hitDays}</p>

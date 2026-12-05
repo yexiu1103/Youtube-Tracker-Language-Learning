@@ -52,7 +52,7 @@ export default function LibraryPage() {
       } catch (err) {
         const msg = describeError(err);
         setLoadError(msg);
-        if (silent) toast.error(`Không tải lại được thư viện: ${msg}`);
+        if (silent) toast.error(`Không tải được thư viện: ${msg}`);
       } finally {
         setLoading(false);
       }

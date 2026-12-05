@@ -225,7 +225,7 @@ function WatchPage({ videoId }: { videoId: string }) {
     updateVideoReview(video.id, plan.patch)
       .then(() => {
         applyReviewPatch(plan.patch);
-        if (plan.mastered) toast.success('Đã hoàn thành toàn bộ 4 mốc ôn tập video này!');
+        if (plan.mastered) toast.success('Đã hoàn thành toàn bộ các mốc ôn tập của video này!');
         else if (plan.result)
           toast.success(
             `Đã xong mốc ${stage}! Tự động lên lịch mốc ${plan.nextStage} vào ngày ${formatShortDate(plan.result.finalDate)}`,

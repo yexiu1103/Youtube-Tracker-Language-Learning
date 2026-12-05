@@ -24,7 +24,7 @@ export default function DueReviewsSection({ due }: { due: ReviewVideo[] }) {
           </button>
         )}
       </div>
-      {due.length > 1 && <p className="mb-2 px-1 text-xs text-stone-500">Đang có {due.length} video cần ôn</p>}
+      {due.length > 1 && <p className="mb-2 px-1 text-xs text-stone-500">{due.length} video cần ôn</p>}
 
       <ul className="space-y-2">
         {items.map((v) => (

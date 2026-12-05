@@ -29,7 +29,7 @@ export const LANGUAGES: Record<Language, LanguageConfig> = {
     flag: '🇩🇪',
     ccLang: 'de',
     particleLabel: 'Modalpartikel',
-    termPlaceholder: 'Từ / cụm từ (vd. die Entscheidung, -en)',
+    termPlaceholder: 'Từ (vd. die Entscheidung, -en)',
     appTitle: 'Học tiếng Đức qua YouTube',
   },
   ja: {
@@ -39,7 +39,7 @@ export const LANGUAGES: Record<Language, LanguageConfig> = {
     flag: '🇯🇵',
     ccLang: 'ja',
     particleLabel: 'Trợ từ',
-    termPlaceholder: 'Từ / cụm từ (vd. 決断（けつだん）)',
+    termPlaceholder: 'Từ (vd. 決断（けつだん）)',
     appTitle: 'Học tiếng Nhật qua YouTube',
   },
 };

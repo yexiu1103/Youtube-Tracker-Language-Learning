@@ -110,8 +110,8 @@ export default function PracticeRoom({ cards, groups, onCardUpdated }: PracticeR
     return (
       <EmptyState
         icon={Dumbbell}
-        title="Chưa có thẻ để luyện"
-        description="Lưu từ vựng hoặc ngữ pháp bằng nút ★ trong Trang học tập trước nhé."
+        title="Chưa có thẻ để luyện tập"
+        description="Lưu từ vựng hoặc ngữ pháp bằng nút ★ trong Trang học tập."
       />
     );
   }
@@ -123,7 +123,7 @@ export default function PracticeRoom({ cards, groups, onCardUpdated }: PracticeR
         <div className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-stone-200/70">
           <PartyPopper className="mx-auto h-10 w-10 text-emerald-600" />
           <h2 className="mt-3 text-xl font-bold text-stone-900">Hoàn thành</h2>
-          <p className="mt-1 text-sm text-stone-500">{session.total} thẻ đã được ôn xong.</p>
+          <p className="mt-1 text-sm text-stone-500">{session.total} thẻ đã ôn.</p>
           <div className="mx-auto mt-5 grid max-w-xs grid-cols-2 gap-2">
             <div className="rounded-xl bg-emerald-50 p-3">
               <p className="text-2xl font-bold text-emerald-700">{session.remembered}</p>
@@ -229,9 +229,9 @@ export default function PracticeRoom({ cards, groups, onCardUpdated }: PracticeR
       <div className="rounded-2xl bg-emerald-50 p-4 text-emerald-900">
         <p className="flex items-center gap-2 font-semibold">
           <Brain className="h-5 w-5" />
-          {dueTotal} thẻ đến hạn / hay quên
+          {dueTotal} thẻ đến hạn
         </p>
-        <p className="mt-0.5 text-sm text-emerald-800">Trên tổng {cards.length} thẻ đã lưu.</p>
+        <p className="mt-0.5 text-sm text-emerald-800">Trên {cards.length} thẻ đã lưu.</p>
       </div>
 
       <section>
@@ -274,7 +274,7 @@ export default function PracticeRoom({ cards, groups, onCardUpdated }: PracticeR
                 }
                 className="font-medium text-emerald-700"
               >
-                {multiIds.size === groups.length ? 'Bỏ chọn hết' : 'Chọn hết'}
+                {multiIds.size === groups.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
               </button>
             </div>
             <ul className="max-h-64 overflow-y-auto">
@@ -298,10 +298,10 @@ export default function PracticeRoom({ cards, groups, onCardUpdated }: PracticeR
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold text-stone-700">Phạm vi ôn</h3>
+        <h3 className="mb-2 text-sm font-semibold text-stone-700">Phạm vi ôn tập</h3>
         <div className="flex gap-2">
           <button type="button" className={radioCls(scope === 'due')} onClick={() => setScope('due')}>
-            Chỉ thẻ đến hạn / hay quên
+            Chỉ thẻ đến hạn
           </button>
           <button type="button" className={radioCls(scope === 'all')} onClick={() => setScope('all')}>
             Tất cả thẻ đã chọn
@@ -315,7 +315,7 @@ export default function PracticeRoom({ cards, groups, onCardUpdated }: PracticeR
             className="h-4 w-4 accent-emerald-700"
           />
           <Shuffle className="h-4 w-4 text-stone-400" />
-          Xáo trộn thứ tự thẻ
+          Shuffle
         </label>
       </section>
 
@@ -325,7 +325,7 @@ export default function PracticeRoom({ cards, groups, onCardUpdated }: PracticeR
         disabled={pool.length === 0}
         className="w-full rounded-2xl bg-emerald-700 py-4 text-base font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {pool.length > 0 ? `Bắt đầu ôn ${pool.length} thẻ` : 'Không có thẻ phù hợp bộ lọc'}
+        {pool.length > 0 ? `Bắt đầu ôn ${pool.length} thẻ` : 'Không có thẻ phù hợp'}
       </button>
       {pool.length === 0 && scope === 'due' && (
         <p className="-mt-3 text-center text-xs text-stone-500">
