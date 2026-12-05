@@ -44,7 +44,7 @@ export default function LessonImportForm({ videoId, existing, onSaved, onCancel 
         setConfirmOverwrite(false);
       }
     } catch {
-      toast.info('Trình duyệt không cho đọc clipboard. Hãy nhấn giữ vào ô nhập và chọn Dán.');
+      toast.info('Trình duyệt không đọc được clipboard. Hãy nhấn giữ vào ô nhập và chọn Dán.');
     }
   };
 
