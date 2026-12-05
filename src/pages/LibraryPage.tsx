@@ -35,7 +35,7 @@ export default function LibraryPage() {
   const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
   const [deleting, setDeleting] = useState(false);
   const review = useReviewSchedule(language);
-  const onLockedClick = useLockedNotice(review.dueToday);
+  const onLockedClick = useLockedNotice();
   /** Video bị khóa khi còn video ôn hôm nay mà video này không nằm trong danh sách cần ôn */
   const isVideoLocked = (id: string) => review.isLocked && !review.isDueId(id);
 

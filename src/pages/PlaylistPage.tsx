@@ -21,7 +21,7 @@ export default function PlaylistPage() {
   const toast = useToast();
   const { language } = useLanguage();
   const review = useReviewSchedule(language);
-  const onLockedClick = useLockedNotice(review.dueToday);
+  const onLockedClick = useLockedNotice();
 
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [videos, setVideos] = useState<Video[]>([]);
