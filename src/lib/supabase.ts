@@ -55,6 +55,13 @@ export function describeError(err: unknown): string {
   if (e.code === '23514' && /card_type/i.test(message)) {
     return 'Database chưa hỗ trợ loại thẻ này. Hãy chạy file supabase/migrations/002_sentence_cards.sql trong Supabase SQL Editor.';
   }
+  // Chỉ khi thiếu cột / bảng (saved_cards cũng có cột next_review_date nên phải xét mã lỗi)
+  if (
+    ['42703', '42P01', 'PGRST204', 'PGRST205'].includes(e.code ?? '') &&
+    /review_enabled|review_mastered|review_stage|videos\.next_review_date|last_reviewed_at|daily_goals/i.test(message)
+  ) {
+    return 'Database chưa hỗ trợ lịch ôn tập video. Hãy chạy file supabase/migrations/004_video_review.sql trong Supabase SQL Editor.';
+  }
   if (e.code === '42703' && /language|daily_goal_minutes_ja/i.test(message)) {
     return 'Database chưa hỗ trợ chọn ngôn ngữ. Hãy chạy file supabase/migrations/003_languages.sql trong Supabase SQL Editor.';
   }

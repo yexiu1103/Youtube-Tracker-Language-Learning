@@ -1,8 +1,11 @@
-import { lazy } from 'react';
+import { lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import LanguagePicker from './components/LanguagePicker';
-import { ToastProvider } from './components/Toast';
+import { ToastProvider, useToast } from './components/Toast';
+import { isSupabaseConfigured } from './lib/supabase';
+import { ensureOverdueSynced } from './lib/videoReview';
+import type { Language } from './lib/languages';
 import { LanguageProvider, useLanguageChoice } from './hooks/useLanguage';
 import LibraryPage from './pages/LibraryPage';
 
@@ -14,6 +17,26 @@ const NotesPage = lazy(() => import('./pages/NotesPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
+const overdueNotified = new Set<Language>();
+
+/** Mỗi lần mở app: dồn video ôn bị trễ về hôm nay và báo nhẹ nếu có. */
+function OverdueReviewNotice({ language }: { language: Language }) {
+  const toast = useToast();
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let cancelled = false;
+    void ensureOverdueSynced(language).then((count) => {
+      if (cancelled || count === 0 || overdueNotified.has(language)) return;
+      overdueNotified.add(language);
+      toast.info(`Đã dời ${count} video ôn tập bị trễ sang hôm nay`);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [language, toast]);
+  return null;
+}
+
 function AppRoutes() {
   const { language, setLanguage } = useLanguageChoice();
 
@@ -22,7 +45,9 @@ function AppRoutes() {
 
   return (
     // key={language}: đổi ngôn ngữ thì mọi trang tải lại dữ liệu của ngôn ngữ mới
-    <Routes key={language}>
+    <>
+      <OverdueReviewNotice language={language} />
+      <Routes key={language}>
       <Route element={<Layout />}>
         <Route index element={<LibraryPage />} />
         <Route path="playlist/:id" element={<PlaylistPage />} />
@@ -33,7 +58,8 @@ function AppRoutes() {
         <Route path="prompts" element={<Navigate to="/settings" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }
 

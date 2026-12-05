@@ -274,3 +274,32 @@ export interface LessonPayload {
 - Luôn chạy `npm run build` để kiểm tra lỗi TypeScript trước khi báo hoàn thành mỗi chặng.
 - Chia nhỏ code gọn gàng theo thư mục: `src/lib/` (supabase, youtubeApi, jsonParser, srs), `src/components/`, `src/pages/`, `src/types/`.
 - Xử lý rõ trạng thái Loading, Empty State và Error Toast bằng tiếng Việt tự nhiên.
+
+---
+
+## 7. Lịch ôn tập Video, Khóa bài mới & Mục tiêu từng ngày
+(Migration: `supabase/migrations/004_video_review.sql`, đã gộp vào `schema.sql`. Mọi thứ tách riêng theo ngôn ngữ `de` / `ja`.)
+
+### Database
+- `videos` thêm: `review_enabled` (bool, default false), `review_mastered` (bool, default false), `review_stage` (int 0..4, default 0 — mốc đang chờ ôn), `next_review_date` (date), `last_reviewed_at` (timestamptz).
+- Bảng `daily_goals`: `language`, `goal_date` (date), `goal_minutes` (int, default 30), `updated_at`; khóa chính `(language, goal_date)`. Ngày chưa có bản ghi = 30 phút. Không dùng `user_settings` cho mục tiêu nữa.
+
+### Logic (`src/lib/videoReview.ts`)
+- 4 mốc tuyến tính: Mốc 1 = +1 ngày, Mốc 2 = +4, Mốc 3 = +14, Mốc 4 = +30 → Hoàn thành (`review_mastered = true`, `review_enabled = false`, `next_review_date = null`).
+- `getRequiredReviewSeconds(duration)`: 50% thời lượng, tối thiểu 10 giây, tối đa 300 giây (duration ≤ 0 → 300).
+- `findAvailableReviewDate(targetDate, scheduledCounts)`: trần **1 video ôn/ngày**; nếu kín thì dò +1, +2… tới ngày trống đầu tiên. `scheduledCounts` luôn loại trừ video đang cập nhật. Chỉ dùng khi đặt/đổi mốc trong hộp thoại, tự lên mốc sau khi ôn xong, và "Đổi ngày" ở tab Lịch ôn tập.
+- `syncOverdueReviews`: mỗi lần mở app (1 lần/ngôn ngữ), dồn mọi video trễ (`next_review_date < today`) về hôm nay; có ≥ 1 video thì báo "Đã dời X video ôn tập bị trễ sang hôm nay".
+
+### Khóa bài mới (Review Gate)
+- `isNewVideoLocked` = còn ≥ 1 video `review_enabled && !review_mastered && next_review_date <= today`.
+- Thư viện & trang Playlist: video không nằm trong danh sách cần ôn hôm nay bị mờ + icon Lock; bấm vào hiện nhắc "Hãy hoàn thành video ôn tập hôm nay trước khi học bài mới" kèm nút "Ôn ngay".
+- `/watch/:videoId` mở qua URL: nếu đang khóa và video không cần ôn hôm nay → không tải Player, hiện màn hình khóa ("Đi tới video ôn tập" / "Quay về Thư viện"). Quyết định 1 lần lúc mở trang.
+- Thư viện có mục "Cần ôn hôm nay" dưới thẻ "Đang xem" (mặc định 1 video, "Xem tất cả" nếu nhiều hơn, nhãn "Mốc X/4", nút "Ôn ngay"). Video đã hoàn thành có icon CheckCircle2 xanh lá cạnh tiêu đề.
+
+### Trang học tập
+- Một thanh tiến độ duy nhất: bình thường là `watched_sec / duration_sec`; video đến hạn ôn hôm nay thì đo `(giây đã nghe hôm nay trong daily_logs + giây live) / getRequiredReviewSeconds`. Chạm 100% (1 lần/phiên) → tự hoàn thành mốc và xếp mốc kế tiếp, báo bằng toast.
+- Nút lịch cùng hàng, mép phải thanh tiến độ: CalendarPlus (chưa có lịch) / Calendar (đang có lịch) / CheckCircle2 xanh (đã hoàn thành). Bấm mở hộp thoại 5 nút tròn 0–4 (đóng bằng backdrop, Esc, nút X). Nút đang có lịch "sáng đèn" và hiện ngày DD/MM ngay dưới. Nút 0 = hủy lịch. Nếu ngày đích đã kín → khung đỏ trong hộp thoại báo ngày mới (thêm cảnh báo lịch dày nếu bị đẩy ≥ 3 ngày).
+
+### Timelog — 2 sub-tab
+- **Thời gian nghe:** bấm ngày trên lịch (mặc định hôm nay) để xem phút / mục tiêu riêng của ngày đó và sửa mục tiêu (upsert `daily_goals` đúng ngày). Ngày quá khứ tô màu theo mục tiêu riêng của chính ngày đó. Hôm nay chỉ 100% khi đủ phút **và** đã ôn xong mọi video đến hạn; nếu đủ phút mà còn video ôn → giữ mức 50–99% và hiện "Đã đủ phút nghe, còn X video ôn tập chưa hoàn thành" kèm danh sách.
+- **Lịch ôn tập:** "Ngày trống gần nhất: DD/MM", lịch tháng có chấm ở ngày có video ôn, danh sách video theo ngày chọn (nhãn mốc, "Đổi ngày" bằng input date có kiểm tra trần 1 video/ngày + khung đỏ khi bị dời, "Hủy lịch"), mục thu gọn "Video đã hoàn thành ôn tập (X)".

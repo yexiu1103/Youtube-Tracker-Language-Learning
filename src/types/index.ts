@@ -68,7 +68,24 @@ export interface Video {
   last_position_sec: number;
   last_watched_at: string | null;
   language: Language;
+  /** Lịch ôn tập video (4 mốc): đang bật lịch */
+  review_enabled: boolean;
+  /** Đã hoàn thành cả 4 mốc ôn tập */
+  review_mastered: boolean;
+  /** Mốc đang chờ ôn: 0 = chưa có lịch, 1..4 */
+  review_stage: number;
+  /** Ngày ôn tiếp theo YYYY-MM-DD */
+  next_review_date: string | null;
+  last_reviewed_at: string | null;
   created_at: string;
+}
+
+/** Mục tiêu phút nghe riêng của 1 ngày (bảng daily_goals) */
+export interface DailyGoal {
+  language: Language;
+  goal_date: string; // YYYY-MM-DD
+  goal_minutes: number;
+  updated_at: string;
 }
 
 export interface VideoLesson extends LessonPayload {

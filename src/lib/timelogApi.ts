@@ -47,3 +47,15 @@ export function formatListenTime(totalSeconds: number): string {
   const m = minutes % 60;
   return m > 0 ? `${h} giờ ${m} phút` : `${h} giờ`;
 }
+
+/** Số giây đã nghe 1 video trong 1 ngày (0 nếu chưa có). Dùng cho tiến độ phiên ôn tập. */
+export async function fetchVideoSecondsOnDate(videoId: string, date: string): Promise<number> {
+  const { data, error } = await supabase
+    .from('daily_logs')
+    .select('seconds_watched')
+    .eq('video_id', videoId)
+    .eq('log_date', date)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as { seconds_watched: number } | null)?.seconds_watched ?? 0;
+}

@@ -1,13 +1,38 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BookOpenText, ChevronLeft, CloudOff, FileJson, Languages, Sparkles, VideoOff } from 'lucide-react';
+import {
+  BookOpenText,
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  ChevronLeft,
+  CloudOff,
+  FileJson,
+  Languages,
+  Lock,
+  Sparkles,
+  VideoOff,
+} from 'lucide-react';
 import type { LessonGrammar, LessonSentence, LessonVocab, Video, VideoLesson } from '../types';
 import { describeError, isSupabaseConfigured } from '../lib/supabase';
 import { fetchVideoById } from '../lib/libraryApi';
 import { fetchLesson, saveLesson } from '../lib/lessonApi';
 import { vocabToCard } from '../lib/cardsApi';
 import { formatDuration, progressPercent } from '../lib/format';
-import { formatClock } from '../lib/date';
+import { formatClock, toLocalDateString } from '../lib/date';
+import { fetchVideoSecondsOnDate } from '../lib/timelogApi';
+import {
+  CANCEL_REVIEW_PATCH,
+  formatShortDate,
+  getRequiredReviewSeconds,
+  isDueOn,
+  planNextAfterReview,
+  planStage,
+  updateVideoReview,
+  type ReviewPatch,
+} from '../lib/videoReview';
+import { useReviewSchedule } from '../hooks/useReviewSchedule';
+import ReviewScheduleDialog, { type ShiftNotice } from '../components/review/ReviewScheduleDialog';
 import { useWatchTracker } from '../hooks/useWatchTracker';
 import { useSavedCards } from '../hooks/useSavedCards';
 import { useToast } from '../components/Toast';
@@ -68,6 +93,18 @@ function WatchPage({ videoId }: { videoId: string }) {
   const videoLanguage = video?.language ?? currentLanguage;
   const cards = useSavedCards(video?.id ?? null, videoLanguage);
   const tracker = useWatchTracker(video, (patch) => setVideo((v) => (v ? { ...v, ...patch } : v)));
+  const review = useReviewSchedule(videoLanguage);
+  const today = toLocalDateString();
+
+  // Số giây đã nghe video này hôm nay trước khi mở trang (cộng với giây đếm live = tiến độ phiên ôn)
+  const [baselineSec, setBaselineSec] = useState<number | null>(null);
+  // Khóa bài mới chỉ quyết định 1 lần lúc mở trang (ôn xong giữa chừng thì không đá người dùng ra)
+  const [gate, setGate] = useState<'pending' | 'open' | 'locked'>('pending');
+  const completedRef = useRef(false);
+
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [savingStage, setSavingStage] = useState<number | null>(null);
+  const [shift, setShift] = useState<ShiftNotice | null>(null);
 
   // ---------- Tải dữ liệu ----------
   const load = useCallback(async () => {
@@ -75,9 +112,14 @@ function WatchPage({ videoId }: { videoId: string }) {
     setLoading(true);
     setError(null);
     try {
-      const [v, l] = await Promise.all([fetchVideoById(videoId), fetchLesson(videoId)]);
+      const [v, l, sec] = await Promise.all([
+        fetchVideoById(videoId),
+        fetchLesson(videoId),
+        fetchVideoSecondsOnDate(videoId, toLocalDateString()).catch(() => 0),
+      ]);
       setVideo(v);
       setLesson(l);
+      setBaselineSec(sec);
       if (v) {
         // Tua tới vị trí dừng lần trước, trừ khi đã gần hết video
         const nearEnd = v.duration_sec > 0 && v.last_position_sec >= v.duration_sec - 10;
@@ -149,8 +191,87 @@ function WatchPage({ videoId }: { videoId: string }) {
     setImportOpen(false);
   };
 
+  // ---------- Lịch ôn tập video ----------
+  useEffect(() => {
+    if (gate !== 'pending' || loading) return;
+    if (!video) {
+      setGate('open'); // không tìm thấy video / lỗi: để màn hình báo lỗi xử lý
+      return;
+    }
+    if (review.loading) return;
+    setGate(review.isLocked && !review.isDueId(video.id) ? 'locked' : 'open');
+  }, [gate, loading, video, review]);
+
+  const isDueToday = video ? isDueOn(video, today) : false;
+  const requiredSec = video ? getRequiredReviewSeconds(video.duration_sec) : 300;
+  const reviewSec = (baselineSec ?? 0) + tracker.sessionSec;
+  const reviewPercent = Math.min(100, (reviewSec / requiredSec) * 100);
+
+  const applyReviewPatch = useCallback(
+    (patch: ReviewPatch) => {
+      setVideo((v) => (v ? { ...v, ...patch } : v));
+      if (video) review.patchLocal(video.id, patch, video);
+    },
+    [video, review],
+  );
+
+  // Đủ thời lượng ôn hôm nay → tự hoàn thành mốc hiện tại và xếp lịch mốc kế tiếp (1 lần/phiên)
+  useEffect(() => {
+    if (!video || !isDueToday || baselineSec === null || completedRef.current) return;
+    if (reviewSec < requiredSec) return;
+    completedRef.current = true;
+    const stage = Math.min(4, Math.max(1, video.review_stage));
+    const plan = planNextAfterReview(stage, today, review.countsExcluding(video.id));
+    updateVideoReview(video.id, plan.patch)
+      .then(() => {
+        applyReviewPatch(plan.patch);
+        if (plan.mastered) toast.success('Đã hoàn thành toàn bộ 4 mốc ôn tập video này!');
+        else if (plan.result)
+          toast.success(
+            `Đã xong mốc ${stage}! Tự động lên lịch mốc ${plan.nextStage} vào ngày ${formatShortDate(plan.result.finalDate)}`,
+          );
+      })
+      .catch((err) => {
+        completedRef.current = false;
+        toast.error(`Không lưu được kết quả ôn tập: ${describeError(err)}`);
+      });
+  }, [video, isDueToday, baselineSec, reviewSec, requiredSec, today, review, applyReviewPatch, toast]);
+
+  const handlePickStage = async (stage: number) => {
+    if (!video) return;
+    setShift(null);
+    setSavingStage(stage);
+    try {
+      if (stage === 0) {
+        await updateVideoReview(video.id, CANCEL_REVIEW_PATCH);
+        applyReviewPatch(CANCEL_REVIEW_PATCH);
+        setScheduleOpen(false);
+        toast.info('Đã hủy lịch ôn tập');
+        return;
+      }
+      const plan = planStage(stage, today, review.countsExcluding(video.id));
+      await updateVideoReview(video.id, plan.patch);
+      applyReviewPatch(plan.patch);
+      if (plan.result.wasShifted) {
+        setShift({ targetDate: plan.targetDate, finalDate: plan.result.finalDate, shiftDays: plan.result.shiftDays });
+      } else {
+        setScheduleOpen(false);
+        toast.success(`Đã đặt lịch ôn mốc ${stage} vào ngày ${formatShortDate(plan.result.finalDate)}`);
+      }
+    } catch (err) {
+      toast.error(`Không lưu được lịch ôn tập: ${describeError(err)}`);
+    } finally {
+      setSavingStage(null);
+    }
+  };
+
+  const closeSchedule = useCallback(() => {
+    setScheduleOpen(false);
+    setShift(null);
+  }, []);
+
   // ---------- Trạng thái tải ----------
-  if (!isSupabaseConfigured || loading || error || !video) {
+  if (!isSupabaseConfigured || loading || error || !video || gate === 'pending') {
     return (
       <div className="px-4 pt-4">
         <Link
@@ -162,7 +283,7 @@ function WatchPage({ videoId }: { videoId: string }) {
         </Link>
         {!isSupabaseConfigured ? (
           <ConfigWarning />
-        ) : loading ? (
+        ) : loading || (video && gate === 'pending') ? (
           <LoadingState label="Đang tải video..." />
         ) : error ? (
           <ErrorState message={error} onRetry={() => void load()} />
@@ -173,7 +294,42 @@ function WatchPage({ videoId }: { videoId: string }) {
     );
   }
 
+  // ---------- Khóa bài mới: còn video ôn tập hôm nay ----------
+  if (gate === 'locked') {
+    const firstDue = review.dueToday[0];
+    return (
+      <div className="flex flex-col items-center px-6 pt-16 text-center">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+          <Lock className="h-7 w-7" />
+        </span>
+        <p className="mt-4 max-w-xs text-base font-semibold text-stone-800">
+          Bạn cần hoàn thành {review.dueToday.length} video ôn tập hôm nay trước khi học bài mới
+        </p>
+        <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
+          {firstDue && (
+            <Link
+              to={`/watch/${firstDue.id}`}
+              className="rounded-xl bg-emerald-700 py-3 text-sm font-semibold text-white hover:bg-emerald-800"
+            >
+              Đi tới video ôn tập
+            </Link>
+          )}
+          <Link to="/" className="rounded-xl py-3 text-sm font-medium text-stone-600 hover:bg-stone-100">
+            Quay về Thư viện
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const backTo = video.playlist_id ? `/playlist/${video.playlist_id}` : '/';
+  const scheduleIcon = video.review_mastered ? (
+    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+  ) : video.review_enabled ? (
+    <Calendar className="h-5 w-5" />
+  ) : (
+    <CalendarPlus className="h-5 w-5" />
+  );
   const percent = progressPercent(video.watched_sec, video.duration_sec);
   const tabCounts: Record<TabKey, number> = {
     transcript: lesson?.sentences.length ?? 0,
@@ -240,7 +396,31 @@ function WatchPage({ videoId }: { videoId: string }) {
               tracker.lastSavedAt && <span>Đã lưu {formatClock(tracker.lastSavedAt)}</span>
             )}
           </div>
-          <ProgressBar percent={percent} showLabel className="mt-1.5" />
+          <div className="mt-1 flex items-center gap-2">
+            {isDueToday ? (
+              <ProgressBar
+                percent={reviewPercent}
+                showLabel
+                tone="review"
+                label={`Tiến độ ôn tập hôm nay ${Math.round(reviewPercent)}%`}
+                className="flex-1"
+              />
+            ) : (
+              <ProgressBar percent={percent} showLabel className="flex-1" />
+            )}
+            <button
+              type="button"
+              onClick={() => setScheduleOpen(true)}
+              className={`shrink-0 rounded-full p-2 transition-colors ${
+                video.review_enabled && !video.review_mastered
+                  ? 'bg-sky-100 text-sky-700 hover:bg-sky-200'
+                  : 'text-stone-500 hover:bg-stone-200/60'
+              }`}
+              aria-label="Lịch ôn tập video"
+            >
+              {scheduleIcon}
+            </button>
+          </div>
           <p className="mt-2 hidden text-xs text-stone-500 lg:block">
             Đã nghe {formatDuration(video.watched_sec)} / {formatDuration(video.duration_sec)} · ★ đã lưu {cards.count} thẻ
           </p>
@@ -328,6 +508,17 @@ function WatchPage({ videoId }: { videoId: string }) {
           </>
         )}
       </div>
+
+      <ReviewScheduleDialog
+        open={scheduleOpen}
+        activeStage={video.review_enabled ? video.review_stage : 0}
+        nextReviewDate={video.next_review_date}
+        mastered={video.review_mastered}
+        savingStage={savingStage}
+        shift={shift}
+        onPick={(stage) => void handlePickStage(stage)}
+        onClose={closeSchedule}
+      />
 
       <Modal open={importOpen} title="Cập nhật JSON bài học" onClose={() => setImportOpen(false)} size="lg">
         <LessonImportForm videoId={video.id} existing={lesson} onSaved={handleLessonSaved} />

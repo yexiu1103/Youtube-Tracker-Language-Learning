@@ -11,11 +11,17 @@ import ProgressBar from '../components/ProgressBar';
 import { ConfigWarning, EmptyState, ErrorState, LoadingState } from '../components/States';
 import { playlistStats } from '../components/library/PlaylistCard';
 import VideoRow from '../components/library/VideoRow';
+import { useLanguage } from '../hooks/useLanguage';
+import { useReviewSchedule } from '../hooks/useReviewSchedule';
+import { useLockedNotice } from '../hooks/useLockedNotice';
 
 export default function PlaylistPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { language } = useLanguage();
+  const review = useReviewSchedule(language);
+  const onLockedClick = useLockedNotice(review.dueToday);
 
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [videos, setVideos] = useState<Video[]>([]);
@@ -152,7 +158,13 @@ export default function PlaylistPage() {
             ) : (
               <ul className="space-y-2">
                 {videos.map((v, i) => (
-                  <VideoRow key={v.id} video={v} index={i + 1} />
+                  <VideoRow
+                    key={v.id}
+                    video={v}
+                    index={i + 1}
+                    locked={review.isLocked && !review.isDueId(v.id)}
+                    onLockedClick={onLockedClick}
+                  />
                 ))}
               </ul>
             )}

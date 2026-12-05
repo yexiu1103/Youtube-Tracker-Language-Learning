@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { CheckCircle2, Lock, Trash2 } from 'lucide-react';
 import type { Video } from '../../types';
 import { progressPercent } from '../../lib/format';
 import ProgressBar from '../ProgressBar';
@@ -12,14 +12,17 @@ interface VideoRowProps {
   /** Dòng phụ, vd. tên playlist chứa video */
   subtitle?: string;
   onDelete?: (video: Video) => void;
+  /** Khóa bài mới khi còn video ôn tập hôm nay: không điều hướng, gọi onLockedClick */
+  locked?: boolean;
+  onLockedClick?: () => void;
 }
 
-export default function VideoRow({ video, index, subtitle, onDelete }: VideoRowProps) {
+export default function VideoRow({ video, index, subtitle, onDelete, locked = false, onLockedClick }: VideoRowProps) {
   const percent = progressPercent(video.watched_sec, video.duration_sec);
+  const rowCls = `flex min-w-0 flex-1 items-center gap-3 text-left ${locked ? 'opacity-50' : ''}`;
 
-  return (
-    <li className="flex items-center gap-2 rounded-xl bg-white p-2 shadow-sm ring-1 ring-stone-200/70">
-      <Link to={`/watch/${video.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+  const body = (
+    <>
         {index !== undefined && (
           <span className="w-6 shrink-0 text-center text-xs tabular-nums text-stone-400">{index}</span>
         )}
@@ -30,11 +33,33 @@ export default function VideoRow({ video, index, subtitle, onDelete }: VideoRowP
           className="w-28 sm:w-32"
         />
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm font-medium leading-snug text-stone-800">{video.title}</p>
+          <p className="line-clamp-2 text-sm font-medium leading-snug text-stone-800">
+            {video.review_mastered && (
+              <CheckCircle2
+                className="mr-1 inline h-4 w-4 -translate-y-px text-emerald-600"
+                aria-label="Đã hoàn thành ôn tập"
+              />
+            )}
+            {locked && <Lock className="mr-1 inline h-3.5 w-3.5 -translate-y-px text-stone-500" aria-label="Đang khóa" />}
+            {video.title}
+          </p>
           {subtitle && <p className="mt-0.5 truncate text-xs text-stone-500">{subtitle}</p>}
           <ProgressBar percent={percent} showLabel className="mt-2" />
         </div>
-      </Link>
+    </>
+  );
+
+  return (
+    <li className="flex items-center gap-2 rounded-xl bg-white p-2 shadow-sm ring-1 ring-stone-200/70">
+      {locked ? (
+        <button type="button" onClick={onLockedClick} className={rowCls}>
+          {body}
+        </button>
+      ) : (
+        <Link to={`/watch/${video.id}`} className={rowCls}>
+          {body}
+        </Link>
+      )}
       {onDelete && (
         <button
           type="button"

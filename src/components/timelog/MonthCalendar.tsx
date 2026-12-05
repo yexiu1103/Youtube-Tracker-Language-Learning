@@ -1,42 +1,67 @@
+import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { toLocalDateString } from '../../lib/date';
-import { toMinutes } from '../../lib/timelogApi';
 
 interface MonthCalendarProps {
   year: number;
   month: number; // 0..11
-  secondsByDate: Map<string, number>;
-  goalMinutes: number;
   today: string;
   selected: string;
   loading?: boolean;
   onSelect: (date: string) => void;
   onPrev: () => void;
   onNext: () => void;
+  /** Màu nền + chữ của từng ô ngày */
+  dayClass: (date: string) => string;
+  /** Nội dung nhỏ dưới số ngày (số phút, dấu chấm…) */
+  dayBadge?: (date: string) => ReactNode;
+  /** Mô tả cho trình đọc màn hình */
+  dayLabel?: (date: string) => string;
+  legend?: ReactNode;
 }
 
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-/** Mức tô màu theo % hoàn thành mục tiêu (tính theo phút): 0%, <50%, 50–99%, >=100% */
-export function levelClass(minutes: number, goalMinutes: number): string {
-  if (minutes <= 0) return 'bg-stone-100 text-stone-500';
-  const pct = goalMinutes > 0 ? (minutes / goalMinutes) * 100 : 100;
+/** Mức tô màu theo % hoàn thành mục tiêu: 0%, <50%, 50–99%, >=100% */
+export function levelClassByPercent(pct: number): string {
+  if (pct <= 0) return 'bg-stone-100 text-stone-500';
   if (pct >= 100) return 'bg-emerald-600 text-white';
   if (pct >= 50) return 'bg-emerald-300 text-emerald-950';
   return 'bg-emerald-100 text-emerald-900';
 }
 
+export function GoalLegend() {
+  return (
+    <>
+      <span className="inline-flex items-center gap-1">
+        <span className="h-3 w-3 rounded bg-stone-100 ring-1 ring-stone-200" /> 0%
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span className="h-3 w-3 rounded bg-emerald-100" /> &lt;50%
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span className="h-3 w-3 rounded bg-emerald-300" /> 50–99%
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <span className="h-3 w-3 rounded bg-emerald-600" /> ≥100% mục tiêu
+      </span>
+    </>
+  );
+}
+
 export default function MonthCalendar({
   year,
   month,
-  secondsByDate,
-  goalMinutes,
   today,
   selected,
   loading = false,
   onSelect,
   onPrev,
   onNext,
+  dayClass,
+  dayBadge,
+  dayLabel,
+  legend,
 }: MonthCalendarProps) {
   const first = new Date(year, month, 1);
   const offset = (first.getDay() + 6) % 7; // Thứ 2 là cột đầu
@@ -78,42 +103,29 @@ export default function MonthCalendar({
         ))}
         {cells.map((date, i) => {
           if (!date) return <div key={`blank-${i}`} />;
-          const minutes = toMinutes(secondsByDate.get(date) ?? 0);
           const isToday = date === today;
           const isSelected = date === selected;
-          const isFuture = date > today;
           return (
             <button
               key={date}
               type="button"
               onClick={() => onSelect(date)}
               aria-pressed={isSelected}
-              aria-label={`Ngày ${Number(date.slice(8))}, ${minutes} phút`}
-              className={`relative flex aspect-square flex-col items-center justify-center rounded-lg text-sm font-medium tabular-nums transition ${
-                isFuture ? 'bg-stone-50 text-stone-300' : levelClass(minutes, goalMinutes)
-              } ${isSelected ? 'ring-2 ring-stone-900 ring-offset-1' : isToday ? 'ring-2 ring-emerald-500' : ''}`}
+              aria-label={dayLabel ? dayLabel(date) : `Ngày ${Number(date.slice(8))}`}
+              className={`relative flex aspect-square flex-col items-center justify-center rounded-lg text-sm font-medium tabular-nums transition ${dayClass(
+                date,
+              )} ${isSelected ? 'ring-2 ring-stone-900 ring-offset-1' : isToday ? 'ring-2 ring-emerald-500' : ''}`}
             >
               {Number(date.slice(8))}
-              {minutes > 0 && <span className="text-[9px] font-normal leading-none opacity-80">{minutes}′</span>}
+              {dayBadge?.(date)}
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-stone-500">
-        <span className="inline-flex items-center gap-1">
-          <span className="h-3 w-3 rounded bg-stone-100 ring-1 ring-stone-200" /> 0%
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-3 w-3 rounded bg-emerald-100" /> &lt;50%
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-3 w-3 rounded bg-emerald-300" /> 50–99%
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <span className="h-3 w-3 rounded bg-emerald-600" /> ≥100% mục tiêu
-        </span>
-      </div>
+      {legend && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-stone-500">{legend}</div>
+      )}
     </section>
   );
 }

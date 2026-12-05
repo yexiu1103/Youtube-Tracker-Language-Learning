@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Play } from 'lucide-react';
+import { Lock, Play } from 'lucide-react';
 import type { Video } from '../../types';
 import { formatDuration, formatRelativeTime, progressPercent } from '../../lib/format';
 import VideoThumb from './VideoThumb';
@@ -7,13 +7,19 @@ import VideoThumb from './VideoThumb';
 interface ContinueWatchingCardProps {
   video: Video;
   playlistTitle?: string;
+  locked?: boolean;
+  onLockedClick?: () => void;
 }
 
-export default function ContinueWatchingCard({ video, playlistTitle }: ContinueWatchingCardProps) {
+export default function ContinueWatchingCard({ video, playlistTitle, locked = false, onLockedClick }: ContinueWatchingCardProps) {
   const percent = progressPercent(video.watched_sec, video.duration_sec);
 
   return (
-    <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-700 to-emerald-900 p-4 text-white shadow-md">
+    <section
+      className={`overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-700 to-emerald-900 p-4 text-white shadow-md ${
+        locked ? 'opacity-60' : ''
+      }`}
+    >
       <p className="text-xs font-semibold uppercase tracking-wide text-emerald-200">Đang xem</p>
       <div className="mt-3 flex gap-3">
         <VideoThumb
@@ -44,16 +50,27 @@ export default function ContinueWatchingCard({ video, playlistTitle }: ContinueW
         <span className="text-xs tabular-nums text-emerald-100">{percent}%</span>
       </div>
 
-      <Link
-        to={`/watch/${video.id}`}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-emerald-800 shadow-sm active:scale-[0.99]"
-      >
-        <Play className="h-4 w-4 fill-current" />
-        Tiếp tục
-        {video.last_position_sec > 0 && (
-          <span className="font-normal text-emerald-700/80">từ {formatDuration(video.last_position_sec)}</span>
-        )}
-      </Link>
+      {locked ? (
+        <button
+          type="button"
+          onClick={onLockedClick}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-emerald-800 shadow-sm"
+        >
+          <Lock className="h-4 w-4" />
+          Tiếp tục
+        </button>
+      ) : (
+        <Link
+          to={`/watch/${video.id}`}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-semibold text-emerald-800 shadow-sm active:scale-[0.99]"
+        >
+          <Play className="h-4 w-4 fill-current" />
+          Tiếp tục
+          {video.last_position_sec > 0 && (
+            <span className="font-normal text-emerald-700/80">từ {formatDuration(video.last_position_sec)}</span>
+          )}
+        </Link>
+      )}
     </section>
   );
 }

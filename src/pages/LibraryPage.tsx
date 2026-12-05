@@ -13,6 +13,10 @@ import AddContentDialog, { type AddMode } from '../components/library/AddContent
 import ContinueWatchingCard from '../components/library/ContinueWatchingCard';
 import PlaylistCard from '../components/library/PlaylistCard';
 import VideoRow from '../components/library/VideoRow';
+import DueReviewsSection from '../components/review/DueReviewsSection';
+import { useReviewSchedule } from '../hooks/useReviewSchedule';
+import { useLockedNotice } from '../hooks/useLockedNotice';
+import { ensureOverdueSynced } from '../lib/videoReview';
 
 type PendingDelete = { kind: 'playlist'; item: Playlist } | { kind: 'video'; item: Video } | null;
 
@@ -30,12 +34,17 @@ export default function LibraryPage() {
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
   const [deleting, setDeleting] = useState(false);
+  const review = useReviewSchedule(language);
+  const onLockedClick = useLockedNotice(review.dueToday);
+  /** Video bị khóa khi còn video ôn hôm nay mà video này không nằm trong danh sách cần ôn */
+  const isVideoLocked = (id: string) => review.isLocked && !review.isDueId(id);
 
   const load = useCallback(
     async (silent = false) => {
       if (!isSupabaseConfigured) return;
       if (!silent) setLoading(true);
       try {
+        await ensureOverdueSynced(language);
         const [p, v] = await Promise.all([fetchPlaylists(language), fetchAllVideos(language)]);
         setPlaylists(p);
         setVideos(v);
@@ -148,8 +157,12 @@ export default function LibraryPage() {
             <ContinueWatchingCard
               video={continueVideo}
               playlistTitle={continueVideo.playlist_id ? playlistTitleById.get(continueVideo.playlist_id) : undefined}
+              locked={isVideoLocked(continueVideo.id)}
+              onLockedClick={onLockedClick}
             />
           )}
+
+          {!trimmedQuery && <DueReviewsSection due={review.dueToday} />}
 
           {/* Tìm kiếm */}
           <div className="relative">
@@ -188,6 +201,8 @@ export default function LibraryPage() {
                       key={v.id}
                       video={v}
                       subtitle={v.playlist_id ? playlistTitleById.get(v.playlist_id) : 'Video'}
+                      locked={isVideoLocked(v.id)}
+                      onLockedClick={onLockedClick}
                     />
                   ))}
                   {searchResults.length > MAX_SEARCH_RESULTS && (
@@ -259,7 +274,13 @@ export default function LibraryPage() {
                 ) : (
                   <ul className="space-y-2">
                     {singleVideos.map((v) => (
-                      <VideoRow key={v.id} video={v} onDelete={(item) => setPendingDelete({ kind: 'video', item })} />
+                      <VideoRow
+                        key={v.id}
+                        video={v}
+                        onDelete={(item) => setPendingDelete({ kind: 'video', item })}
+                        locked={isVideoLocked(v.id)}
+                        onLockedClick={onLockedClick}
+                      />
                     ))}
                   </ul>
                 )}
