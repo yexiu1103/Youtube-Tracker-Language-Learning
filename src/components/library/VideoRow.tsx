@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Lock, Trash2 } from 'lucide-react';
+import { CheckCircle2, FileText, Lock, Trash2 } from 'lucide-react';
 import type { Video } from '../../types';
 import { progressPercent } from '../../lib/format';
 import ProgressBar from '../ProgressBar';
@@ -15,9 +15,19 @@ interface VideoRowProps {
   /** Khóa bài mới khi còn video ôn tập hôm nay: không điều hướng, gọi onLockedClick */
   locked?: boolean;
   onLockedClick?: () => void;
+  /** Video đã có bài học (transcript): hiện biểu tượng văn bản */
+  hasLesson?: boolean;
 }
 
-export default function VideoRow({ video, index, subtitle, onDelete, locked = false, onLockedClick }: VideoRowProps) {
+export default function VideoRow({
+  video,
+  index,
+  subtitle,
+  onDelete,
+  locked = false,
+  onLockedClick,
+  hasLesson = false,
+}: VideoRowProps) {
   const percent = progressPercent(video.watched_sec, video.duration_sec);
   const rowCls = `flex min-w-0 flex-1 items-center gap-3 text-left ${locked ? 'opacity-50' : ''}`;
 
@@ -39,6 +49,9 @@ export default function VideoRow({ video, index, subtitle, onDelete, locked = fa
                 className="mr-1 inline h-4 w-4 -translate-y-px text-emerald-600"
                 aria-label="Đã hoàn thành ôn tập"
               />
+            )}
+            {hasLesson && (
+              <FileText className="mr-1 inline h-4 w-4 -translate-y-px text-sky-600" aria-label="Đã có bài học" />
             )}
             {locked && <Lock className="mr-1 inline h-3.5 w-3.5 -translate-y-px text-stone-500" aria-label="Đang khóa" />}
             {video.title}

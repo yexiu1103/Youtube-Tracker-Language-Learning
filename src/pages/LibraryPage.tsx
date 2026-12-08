@@ -13,6 +13,8 @@ import AddContentDialog, { type AddMode } from '../components/library/AddContent
 import ContinueWatchingCard from '../components/library/ContinueWatchingCard';
 import PlaylistCard from '../components/library/PlaylistCard';
 import VideoRow from '../components/library/VideoRow';
+import LessonVideosSection from '../components/library/LessonVideosSection';
+import { useLessonVideoIds } from '../hooks/useLessonVideoIds';
 import DueReviewsSection from '../components/review/DueReviewsSection';
 import { useReviewSchedule } from '../hooks/useReviewSchedule';
 import { useLockedNotice } from '../hooks/useLockedNotice';
@@ -36,6 +38,7 @@ export default function LibraryPage() {
   const [deleting, setDeleting] = useState(false);
   const review = useReviewSchedule(language);
   const onLockedClick = useLockedNotice();
+  const lessonIds = useLessonVideoIds();
   /** Video bị khóa khi còn video ôn hôm nay mà video này không nằm trong danh sách cần ôn */
   const isVideoLocked = (id: string) => review.isLocked && !review.isDueId(id);
 
@@ -77,6 +80,15 @@ export default function LibraryPage() {
   }, [videos]);
 
   const playlistTitleById = useMemo(() => new Map(playlists.map((p) => [p.id, p.title])), [playlists]);
+
+  // Video đã có bài học, xem gần nhất lên đầu (chưa xem thì xếp sau)
+  const lessonVideos = useMemo(
+    () =>
+      videos
+        .filter((v) => lessonIds.has(v.id))
+        .sort((a, b) => (b.last_watched_at ?? '').localeCompare(a.last_watched_at ?? '')),
+    [videos, lessonIds],
+  );
 
   const singleVideos = useMemo(() => videos.filter((v) => !v.playlist_id).reverse(), [videos]);
 
@@ -202,6 +214,7 @@ export default function LibraryPage() {
                       video={v}
                       subtitle={v.playlist_id ? playlistTitleById.get(v.playlist_id) : 'Video'}
                       locked={isVideoLocked(v.id)}
+                      hasLesson={lessonIds.has(v.id)}
                       onLockedClick={onLockedClick}
                     />
                   ))}
@@ -234,6 +247,13 @@ export default function LibraryPage() {
                   Thêm Video
                 </button>
               </div>
+
+              <LessonVideosSection
+                videos={lessonVideos}
+                playlistTitleById={playlistTitleById}
+                isLocked={isVideoLocked}
+                onLockedClick={onLockedClick}
+              />
 
               {/* Playlist */}
               <section>
@@ -279,6 +299,7 @@ export default function LibraryPage() {
                         video={v}
                         onDelete={(item) => setPendingDelete({ kind: 'video', item })}
                         locked={isVideoLocked(v.id)}
+                      hasLesson={lessonIds.has(v.id)}
                         onLockedClick={onLockedClick}
                       />
                     ))}

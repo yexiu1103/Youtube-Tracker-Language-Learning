@@ -11,6 +11,7 @@ import LibraryPage from './pages/LibraryPage';
 
 // Các trang còn lại tải theo nhu cầu để gói JS ban đầu nhẹ hơn
 const PlaylistPage = lazy(() => import('./pages/PlaylistPage'));
+const LessonVideosPage = lazy(() => import('./pages/LessonVideosPage'));
 const WatchPage = lazy(() => import('./pages/WatchPage'));
 const TimelogPage = lazy(() => import('./pages/TimelogPage'));
 const NotesPage = lazy(() => import('./pages/NotesPage'));
@@ -51,6 +52,7 @@ function AppRoutes() {
       <Route element={<Layout />}>
         <Route index element={<LibraryPage />} />
         <Route path="playlist/:id" element={<PlaylistPage />} />
+        <Route path="lessons" element={<LessonVideosPage />} />
         <Route path="watch/:videoId" element={<WatchPage />} />
         <Route path="timelog" element={<TimelogPage />} />
         <Route path="notes" element={<NotesPage />} />

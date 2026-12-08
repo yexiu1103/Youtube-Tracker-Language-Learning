@@ -43,3 +43,10 @@ export async function saveLesson(videoId: string, payload: LessonPayload): Promi
   if (error) throw error;
   return normalize(data as Record<string, unknown>);
 }
+
+/** id các video đã có bài học (có ít nhất 1 câu transcript). Chỉ lấy cột video_id cho nhẹ. */
+export async function fetchLessonVideoIds(): Promise<Set<string>> {
+  const { data, error } = await supabase.from('video_lessons').select('video_id').neq('sentences', '[]');
+  if (error) throw error;
+  return new Set(((data ?? []) as { video_id: string }[]).map((r) => r.video_id));
+}
