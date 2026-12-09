@@ -14,6 +14,7 @@ const PlaylistPage = lazy(() => import('./pages/PlaylistPage'));
 const LessonVideosPage = lazy(() => import('./pages/LessonVideosPage'));
 const WatchPage = lazy(() => import('./pages/WatchPage'));
 const TimelogPage = lazy(() => import('./pages/TimelogPage'));
+const StudyPage = lazy(() => import('./pages/StudyPage'));
 const NotesPage = lazy(() => import('./pages/NotesPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -55,6 +56,8 @@ function AppRoutes() {
         <Route path="lessons" element={<LessonVideosPage />} />
         <Route path="watch/:videoId" element={<WatchPage />} />
         <Route path="timelog" element={<TimelogPage />} />
+        {/* Lịch học N5 → N4 chỉ dành cho tiếng Nhật */}
+        <Route path="study" element={language === 'ja' ? <StudyPage /> : <Navigate to="/" replace />} />
         <Route path="notes" element={<NotesPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="prompts" element={<Navigate to="/settings" replace />} />

@@ -303,3 +303,16 @@ export interface LessonPayload {
 ### Timelog — 2 sub-tab
 - **Thời gian nghe:** bấm ngày trên lịch (mặc định hôm nay) để xem phút / mục tiêu riêng của ngày đó và sửa mục tiêu (upsert `daily_goals` đúng ngày). Ngày quá khứ tô màu theo mục tiêu riêng của chính ngày đó. Hôm nay chỉ 100% khi đủ phút **và** đã ôn xong mọi video đến hạn; nếu đủ phút mà còn video ôn → giữ mức 50–99% và hiện "Đã đủ phút nghe, còn X video ôn tập chưa hoàn thành" kèm danh sách.
 - **Lịch ôn tập:** "Ngày trống gần nhất: DD/MM", lịch tháng có chấm ở ngày có video ôn, danh sách video theo ngày chọn (nhãn mốc, "Đổi ngày" bằng input date có kiểm tra trần 1 video/ngày + khung đỏ khi bị dời, "Hủy lịch"), mục thu gọn "Video đã hoàn thành ôn tập (X)".
+
+---
+
+## 8. Lịch học tiếng Nhật N5 → N4 (`/study`)
+(Migration: `supabase/migrations/005_study_plan.sql`, đã gộp vào `schema.sql`. Nút "Lịch học" ở Footer chỉ hiện ở chế độ tiếng Nhật.)
+
+- **Giáo trình** (`src/lib/studyCurriculum.ts`): 22 luồng (N5 ngày 1–55, N4 ngày 56–187, Kanji 6 chữ/ngày từ chữ 187), mỗi phần tử `units` là bài của 1 ngày học. Task key = `<track id>:<unit>`.
+- **Đổi ngày học → ngày tháng** (`src/lib/studyPlan.ts`): bắt đầu từ `start_date`, bỏ `rest_weekday` (1 ngày nghỉ/tuần) và các đợt `pauses` ([from, to) — tạm nghỉ = lùi toàn bộ lịch). `shifts` = đổi ngày 1 bài (N ngày học, âm = sớm hơn): mặc định bài đó và mọi bài sau của cùng giáo trình dời theo; `only: true` = chỉ dời riêng bài đó.
+- **Quy tắc:** phải xong bài trước của cùng giáo trình mới được đánh dấu bài sau; bài sau đã xong thì không bỏ đánh dấu bài trước. Bài quá hạn chưa xong hiện ở mục "Còn nợ" của hôm nay.
+- **Ôn lại bài:** hộp thoại 5 nút tròn 0–4 (dùng lại `ReviewScheduleDialog`), mốc +1/+4/+14/+30 ngày, rơi vào ngày nghỉ thì dời sang ngày học kế tiếp, không giới hạn số bài/ngày. "Đã ôn" ở mục "Ôn lại bài" → lên mốc kế; xong mốc 4 → hoàn thành.
+- **Ghi chú lỗi sai** lưu ở `study_task_progress.note`. Nút "★ Lưu thành thẻ ôn tập" lưu lỗi sai (`syntax`) / từ vựng (`vocab`) / ngữ pháp (`grammar`) vào `saved_cards` với `video_id = null`, `language = 'ja'`; trang Ghi chú gom các thẻ này vào nhóm "Lịch học" (`STUDY_GROUP_ID`) để ôn bằng Flashcard.
+- **Video cần ôn** (lịch ôn tập video tiếng Nhật) hiện ở đúng ngày `next_review_date` (hôm nay gồm cả video trễ). Đổi lịch ngay tại đây theo đúng logic cũ (`StudyVideoReviews`): nút "Mốc ôn" mở hộp thoại 5 nút tròn 0–4, "Đổi ngày", "Hủy lịch", trần 1 video/ngày + khung đỏ khi bị dời.
+- 3 sub-tab: Theo ngày · Lịch tháng · Giáo trình (tiến độ + mốc hoàn thành). Nút bánh răng: ngày bắt đầu, ngày nghỉ hằng tuần, tạm nghỉ, hoàn tác lùi bài.

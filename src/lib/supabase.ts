@@ -62,6 +62,9 @@ export function describeError(err: unknown): string {
   ) {
     return 'Database chưa hỗ trợ lịch ôn tập video. Hãy chạy file supabase/migrations/004_video_review.sql trong Supabase SQL Editor.';
   }
+  if (['42P01', 'PGRST205'].includes(e.code ?? '') && /study_plan_settings|study_task_progress/i.test(message)) {
+    return 'Database chưa có bảng lịch học. Hãy chạy file supabase/migrations/005_study_plan.sql trong Supabase SQL Editor.';
+  }
   if (e.code === '42703' && /language|daily_goal_minutes_ja/i.test(message)) {
     return 'Database chưa hỗ trợ chọn ngôn ngữ. Hãy chạy file supabase/migrations/003_languages.sql trong Supabase SQL Editor.';
   }

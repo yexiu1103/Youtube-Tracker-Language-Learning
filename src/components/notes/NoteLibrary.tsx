@@ -1,11 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, NotebookPen, PlayCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GraduationCap, NotebookPen, PlayCircle } from 'lucide-react';
 import type { CardWithVideo } from '../../lib/cardsApi';
 import { fallbackThumbnail } from '../../lib/youtubeApi';
 import { EmptyState } from '../States';
 import FilterChips from '../watch/FilterChips';
 import SavedCardItem from './SavedCardItem';
+
+/** Nhóm ảo cho thẻ lưu từ Lịch học (không gắn video) */
+export const STUDY_GROUP_ID = '__study__';
+
+/** Mã nhóm của thẻ: id video, hoặc STUDY_GROUP_ID nếu thẻ lưu từ Lịch học */
+export function groupIdOf(c: { video_id: string | null }): string {
+  return c.video_id ?? STUDY_GROUP_ID;
+}
 
 export interface VideoCardGroup {
   videoId: string;
@@ -44,17 +52,17 @@ function summary(counts: Record<CardKind, number>): string {
 export function groupCardsByVideo(cards: CardWithVideo[]): VideoCardGroup[] {
   const map = new Map<string, VideoCardGroup>();
   for (const c of cards) {
-    if (!c.video_id) continue;
-    let g = map.get(c.video_id);
+    const id = groupIdOf(c);
+    let g = map.get(id);
     if (!g) {
       g = {
-        videoId: c.video_id,
-        title: c.video?.title ?? 'Video đã bị xóa',
+        videoId: id,
+        title: c.video_id ? c.video?.title ?? 'Video đã bị xóa' : 'Lịch học (lỗi sai & ghi chú)',
         youtubeVideoId: c.video?.youtube_video_id ?? null,
         thumbnailUrl: c.video?.thumbnail_url ?? null,
         cards: [],
       };
-      map.set(c.video_id, g);
+      map.set(id, g);
     }
     g.cards.push(c);
   }
@@ -111,6 +119,7 @@ export default function NoteLibrary({ groups, onDelete }: NoteLibraryProps) {
         <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200/70">
           <p className="line-clamp-2 font-semibold leading-snug text-stone-900">{selected.title}</p>
           <p className="mt-1 text-xs text-stone-500">{summary(counts)}</p>
+          {selected.videoId !== STUDY_GROUP_ID && (
           <Link
             to={`/watch/${selected.videoId}`}
             className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
@@ -118,6 +127,7 @@ export default function NoteLibrary({ groups, onDelete }: NoteLibraryProps) {
             <PlayCircle className="h-4 w-4" />
             Xem lại video
           </Link>
+          )}
         </div>
 
         <FilterChips<Filter>
@@ -152,6 +162,11 @@ export default function NoteLibrary({ groups, onDelete }: NoteLibraryProps) {
               className="flex w-full items-center gap-3 rounded-xl bg-white p-2 text-left shadow-sm ring-1 ring-stone-200/70 hover:bg-stone-50"
             >
               <div className="aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-stone-200 sm:w-28">
+                {g.videoId === STUDY_GROUP_ID && (
+                  <div className="flex h-full w-full items-center justify-center bg-emerald-50">
+                    <GraduationCap className="h-7 w-7 text-emerald-600" />
+                  </div>
+                )}
                 {(g.thumbnailUrl || g.youtubeVideoId) && (
                   <img
                     src={g.thumbnailUrl || fallbackThumbnail(g.youtubeVideoId!)}

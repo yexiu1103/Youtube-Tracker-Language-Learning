@@ -6,7 +6,8 @@ import type { Language } from './languages';
 import type { CardType, LessonGrammar, LessonSentence, LessonVocab, SavedCard } from '../types';
 
 export interface NewCardInput {
-  video_id: string;
+  /** null = thẻ từ Lịch học (không gắn video) */
+  video_id: string | null;
   term: string;
   target_in_sentence: string | null;
   card_type: CardType;

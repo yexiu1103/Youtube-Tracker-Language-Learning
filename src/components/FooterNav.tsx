@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
-import { CalendarDays, Library, NotebookPen, Settings, type LucideIcon } from 'lucide-react';
+import { CalendarDays, GraduationCap, Library, NotebookPen, Settings, type LucideIcon } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 
 interface NavItem {
   to: string;
@@ -16,13 +17,19 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export default function FooterNav() {
+  const { language } = useLanguage();
+  // Lịch học N5 → N4 chỉ dành cho tiếng Nhật
+  const items: NavItem[] =
+    language === 'ja'
+      ? [NAV_ITEMS[0], { to: '/study', label: 'Lịch học', icon: GraduationCap }, ...NAV_ITEMS.slice(1)]
+      : NAV_ITEMS;
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-stone-200 bg-white/95 pb-safe backdrop-blur"
       aria-label="Điều hướng chính"
     >
-      <ul className="mx-auto grid max-w-3xl grid-cols-4">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+      <ul className={`mx-auto grid max-w-3xl ${items.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}>
+        {items.map(({ to, label, icon: Icon, end }) => (
           <li key={to}>
             <NavLink
               to={to}

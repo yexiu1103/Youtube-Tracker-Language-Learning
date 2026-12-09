@@ -7,7 +7,7 @@ import { describeError } from '../../lib/supabase';
 import { useToast } from '../Toast';
 import { EmptyState } from '../States';
 import Flashcard from './Flashcard';
-import type { VideoCardGroup } from './NoteLibrary';
+import { groupIdOf, type VideoCardGroup } from './NoteLibrary';
 
 interface PracticeRoomProps {
   cards: CardWithVideo[];
@@ -53,8 +53,8 @@ export default function PracticeRoom({ cards, groups, onCardUpdated }: PracticeR
 
   const pool = useMemo(() => {
     let selected = cards;
-    if (source === 'single') selected = cards.filter((c) => c.video_id === singleId);
-    else if (source === 'multi') selected = cards.filter((c) => c.video_id !== null && multiIds.has(c.video_id));
+    if (source === 'single') selected = cards.filter((c) => groupIdOf(c) === singleId);
+    else if (source === 'multi') selected = cards.filter((c) => multiIds.has(groupIdOf(c)));
     if (scope === 'due') selected = selected.filter((c) => isDue(c, today) || isStruggling(c));
     return selected;
   }, [cards, source, singleId, multiIds, scope, today]);
