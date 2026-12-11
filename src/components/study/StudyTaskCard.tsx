@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Lock,
   MessageSquareWarning,
+  Trash2,
 } from 'lucide-react';
 import { formatShortDate } from '../../lib/videoReview';
 import type { ScheduledTask, TaskProgress } from '../../lib/studyPlan';
@@ -26,8 +27,11 @@ interface StudyTaskCardProps {
   onPostpone: (date: string, mode: 'track' | 'only') => Promise<boolean>;
   /** Mở form lưu lỗi sai / từ vựng / ngữ pháp thành thẻ ôn tập trong Ghi chú */
   onSaveCard: () => void;
-  onSaveNote: (note: string) => Promise<boolean>;
+  /** Lưu ghi chú + link riêng của bài */
+  onSaveNote: (note: string, link: string) => Promise<boolean>;
   onOpenReview: () => void;
+  /** Bài tự thêm: đổi ngày chỉ dời riêng bài này + cho phép xóa */
+  onDelete?: () => void;
 }
 
 export default function StudyTaskCard({
@@ -42,12 +46,16 @@ export default function StudyTaskCard({
   onSaveNote,
   onOpenReview,
   onSaveCard,
+  onDelete,
 }: StudyTaskCardProps) {
+  const custom = Boolean(onDelete);
   const done = Boolean(progress.completed_at);
   const [panel, setPanel] = useState<'none' | 'postpone' | 'note'>('none');
   const [postponeDate, setPostponeDate] = useState('');
   const [mode, setMode] = useState<'track' | 'only'>('track');
   const [note, setNote] = useState(progress.note ?? '');
+  const [link, setLink] = useState(progress.link ?? '');
+  const href = progress.link ?? task.track.link;
   const [saving, setSaving] = useState(false);
 
   const hasReview = progress.review_enabled && !progress.review_mastered && progress.next_review_date;
@@ -55,7 +63,10 @@ export default function StudyTaskCard({
 
   const togglePanel = (p: 'postpone' | 'note') => {
     setPanel((cur) => (cur === p ? 'none' : p));
-    if (p === 'note') setNote(progress.note ?? '');
+    if (p === 'note') {
+      setNote(progress.note ?? '');
+      setLink(progress.link ?? '');
+    }
     if (p === 'postpone') setPostponeDate('');
   };
 
@@ -69,7 +80,7 @@ export default function StudyTaskCard({
 
   const submitNote = async () => {
     setSaving(true);
-    const ok = await onSaveNote(note.trim());
+    const ok = await onSaveNote(note.trim(), link.trim());
     setSaving(false);
     if (ok) setPanel('none');
   };
@@ -110,8 +121,8 @@ export default function StudyTaskCard({
         </div>
 
         <div className="flex shrink-0 items-center">
-          {task.track.link && (
-            <a href={task.track.link} target="_blank" rel="noreferrer" className={iconBtn} aria-label="Link" title="Mở bài học">
+          {href && (
+            <a href={href} target="_blank" rel="noreferrer" className={iconBtn} aria-label="Link" title="Mở bài học">
               <ExternalLink className="h-4 w-4" />
             </a>
           )}
@@ -138,6 +149,11 @@ export default function StudyTaskCard({
           >
             <ReviewIcon className="h-4 w-4" />
           </button>
+          {onDelete && (
+            <button type="button" onClick={onDelete} className={`${iconBtn} hover:text-rose-600`} aria-label="Xóa bài học" title="Xóa bài học">
+              <Trash2 className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -168,6 +184,8 @@ export default function StudyTaskCard({
           >
             Đổi ngày
           </button>
+          {!custom && (
+          <>
           <div className="flex w-full flex-wrap gap-x-4 gap-y-1 text-xs text-stone-700">
             <label className="inline-flex items-center gap-1.5">
               <input type="radio" name={`mode-${task.key}`} checked={mode === 'track'} onChange={() => setMode('track')} />
@@ -183,6 +201,8 @@ export default function StudyTaskCard({
               ? `Các bài sau của ${task.track.name} thay đổi.`
               : 'Các bài khác giữ nguyên thời gian.'}
           </p>
+          </>
+          )}
         </div>
       )}
 
@@ -193,6 +213,14 @@ export default function StudyTaskCard({
             onChange={(e) => setNote(e.target.value)}
             rows={3}
             placeholder="Ghi chú"
+            className="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
+          />
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder={task.track.link ? 'Link riêng của bài (để trống = link giáo trình)' : 'Link bài'}
+            aria-label="Link bài"
+            inputMode="url"
             className="w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
           />
           <div className="flex flex-wrap justify-end gap-2">

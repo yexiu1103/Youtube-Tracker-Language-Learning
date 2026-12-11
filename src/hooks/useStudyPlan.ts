@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { describeError, isSupabaseConfigured } from '../lib/supabase';
+import { toLocalDateString } from '../lib/date';
+import type { Language } from '../lib/languages';
 import {
   EMPTY_PROGRESS,
-  buildMilestones,
   buildSchedule,
+  defaultStudySettings,
   fetchStudySettings,
   fetchTaskProgress,
   saveStudySettings,
   saveTaskProgress,
-  type Milestone,
   type StudySchedule,
   type StudySettings,
   type TaskProgress,
@@ -16,11 +17,11 @@ import {
 import { useToast } from '../components/Toast';
 
 export interface StudyPlan {
+  language: Language;
   loading: boolean;
   error: string | null;
   settings: StudySettings | null;
   schedule: StudySchedule | null;
-  milestones: Milestone[];
   progress: Map<string, TaskProgress>;
   get: (key: string) => TaskProgress;
   isDone: (key: string) => boolean;
@@ -30,7 +31,7 @@ export interface StudyPlan {
 }
 
 /** Lịch học tiếng Nhật: cài đặt + tiến độ từng bài, lưu ngay (cập nhật giao diện trước, lỗi thì hoàn tác). */
-export function useStudyPlan(): StudyPlan {
+export function useStudyPlan(language: Language): StudyPlan {
   const toast = useToast();
   const [settings, setSettings] = useState<StudySettings | null>(null);
   const [progress, setProgress] = useState<Map<string, TaskProgress>>(new Map());
@@ -42,22 +43,22 @@ export function useStudyPlan(): StudyPlan {
     setLoading(true);
     setError(null);
     try {
-      const [s, p] = await Promise.all([fetchStudySettings(), fetchTaskProgress()]);
-      setSettings(s);
+      const [s, p] = await Promise.all([fetchStudySettings(language), fetchTaskProgress()]);
+      // Tiếng Đức không có giáo trình sẵn → không cần bước tạo lịch
+      setSettings(s ?? (language === 'de' ? defaultStudySettings(toLocalDateString()) : null));
       setProgress(new Map(p.map((r) => [r.task_key, r])));
     } catch (err) {
       setError(describeError(err));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
-  const schedule = useMemo(() => (settings ? buildSchedule(settings) : null), [settings]);
-  const milestones = useMemo(() => (schedule ? buildMilestones(schedule) : []), [schedule]);
+  const schedule = useMemo(() => (settings ? buildSchedule(settings, language) : null), [settings, language]);
 
   const get = useCallback(
     (key: string): TaskProgress => progress.get(key) ?? { task_key: key, ...EMPTY_PROGRESS },
@@ -70,7 +71,7 @@ export function useStudyPlan(): StudyPlan {
       const prev = settings;
       setSettings(next);
       try {
-        await saveStudySettings(next);
+        await saveStudySettings(language, next);
         return true;
       } catch (err) {
         setSettings(prev);
@@ -78,7 +79,7 @@ export function useStudyPlan(): StudyPlan {
         return false;
       }
     },
-    [settings, toast],
+    [settings, toast, language],
   );
 
   const updateTask = useCallback(
@@ -103,5 +104,5 @@ export function useStudyPlan(): StudyPlan {
     [progress, toast],
   );
 
-  return { loading, error, settings, schedule, milestones, progress, get, isDone, reload, saveSettings, updateTask };
+  return { language, loading, error, settings, schedule, progress, get, isDone, reload, saveSettings, updateTask };
 }

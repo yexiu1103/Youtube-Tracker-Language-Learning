@@ -17,6 +17,8 @@ export interface StudyTrack {
   startDay: number;
   /** Nhãn bài của từng ngày học: units[0] học vào startDay */
   units: string[];
+  /** Giáo trình tự thêm: có lịch riêng (ngày bắt đầu + thứ nghỉ riêng) */
+  custom?: { startDate: string; restWeekdays: number[] };
 }
 
 /** 1 bài/ngày: "Bài 1", "Bài 2"… */

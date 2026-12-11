@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { BookOpen, CalendarDays, CalendarRange, GraduationCap, Settings2 } from 'lucide-react';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { toLocalDateString } from '../lib/date';
-import { WEEKDAY_NAMES } from '../lib/studyPlan';
+import { WEEKDAY_NAMES, defaultStudySettings } from '../lib/studyPlan';
+import { useLanguage } from '../hooks/useLanguage';
 import { useStudyPlan } from '../hooks/useStudyPlan';
 import { useReviewSchedule } from '../hooks/useReviewSchedule';
 import { useToast } from '../components/Toast';
@@ -15,12 +16,13 @@ import StudySettingsDialog from '../components/study/StudySettingsDialog';
 
 type SubTab = 'day' | 'month' | 'tracks';
 
-/** Lịch học tiếng Nhật N5 → N4 (chỉ hiện ở chế độ tiếng Nhật). Video ôn lấy từ lịch ôn tập tiếng Nhật. */
+/** Lịch học: tiếng Nhật có sẵn giáo trình N5 → N4, tiếng Đức chỉ có giáo trình tự thêm. Video ôn lấy theo ngôn ngữ đang học. */
 export default function StudyPage() {
   const toast = useToast();
   const today = toLocalDateString();
-  const plan = useStudyPlan();
-  const videoReview = useReviewSchedule('ja');
+  const { language } = useLanguage();
+  const plan = useStudyPlan(language);
+  const videoReview = useReviewSchedule(language);
   const [params, setParams] = useSearchParams();
   const tab = (['day', 'month', 'tracks'] as const).find((t) => t === params.get('tab')) ?? 'day';
   const [date, setDate] = useState(today);
@@ -39,7 +41,7 @@ export default function StudyPage() {
 
   const create = async () => {
     setCreating(true);
-    const ok = await plan.saveSettings({ start_date: startDate, rest_weekday: restDay, pauses: [], shifts: [] });
+    const ok = await plan.saveSettings({ ...defaultStudySettings(startDate, restDay) });
     setCreating(false);
     if (ok) {
       setDate(today);
@@ -126,7 +128,7 @@ export default function StudyPage() {
           </div>
           {tab === 'day' && <StudyDayView plan={plan} videoReview={videoReview} date={date} today={today} onChangeDate={setDate} />}
           {tab === 'month' && <StudyMonthView plan={plan} videoReview={videoReview} selected={date} today={today} onSelect={openDate} />}
-          {tab === 'tracks' && <StudyTracksView plan={plan} onOpenDate={openDate} />}
+          {tab === 'tracks' && <StudyTracksView plan={plan} today={today} onOpenDate={openDate} />}
           <StudySettingsDialog open={settingsOpen} plan={plan} today={today} onClose={() => setSettingsOpen(false)} />
         </>
       )}

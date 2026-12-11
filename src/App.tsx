@@ -57,7 +57,7 @@ function AppRoutes() {
         <Route path="watch/:videoId" element={<WatchPage />} />
         <Route path="timelog" element={<TimelogPage />} />
         {/* Lịch học N5 → N4 chỉ dành cho tiếng Nhật */}
-        <Route path="study" element={language === 'ja' ? <StudyPage /> : <Navigate to="/" replace />} />
+        <Route path="study" element={<StudyPage />} />
         <Route path="notes" element={<NotesPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="prompts" element={<Navigate to="/settings" replace />} />

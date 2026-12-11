@@ -12,7 +12,7 @@ interface StudyMonthViewProps {
   onSelect: (date: string) => void;
 }
 
-/** Lịch tháng: tô màu theo số bài đã xong, chấm xanh = ôn lại bài, chấm cam = video ôn, chấm lục = mốc hoàn thành. */
+/** Lịch tháng: tô màu theo số bài đã xong, chấm xanh = ôn lại bài, chấm cam = video ôn. */
 export default function StudyMonthView({ plan, videoReview, selected, today, onSelect }: StudyMonthViewProps) {
   const settings = plan.settings!;
   const schedule = plan.schedule!;
@@ -24,12 +24,11 @@ export default function StudyMonthView({ plan, videoReview, selected, today, onS
     if (p.review_enabled && !p.review_mastered && p.next_review_date) reviewDates.add(p.next_review_date);
   }
   const videoDates = new Set(videoReview.scheduled.map((v) => v.next_review_date as string));
-  const milestoneDates = new Set(plan.milestones.map((x) => x.date));
 
   const dayClass = (date: string) => {
-    if (pauseOn(settings, date)) return 'bg-amber-50 text-amber-700';
-    if (isRestDay(settings, date)) return 'bg-stone-100 text-stone-400';
     const tasks = schedule.byDate.get(date);
+    if (pauseOn(settings, date) && !tasks) return 'bg-amber-50 text-amber-700';
+    if (isRestDay(settings, date) && !tasks) return 'bg-stone-100 text-stone-400';
     if (!tasks) return 'bg-white text-stone-400';
     const done = tasks.filter((t) => plan.isDone(t.key)).length;
     if (done === tasks.length) return 'bg-emerald-600 text-white';
@@ -42,7 +41,6 @@ export default function StudyMonthView({ plan, videoReview, selected, today, onS
     const dots = [
       reviewDates.has(date) && 'bg-sky-500',
       videoDates.has(date) && 'bg-amber-500',
-      milestoneDates.has(date) && 'bg-emerald-800',
     ].filter(Boolean) as string[];
     if (dots.length === 0) return null;
     return (
@@ -96,7 +94,6 @@ export default function StudyMonthView({ plan, videoReview, selected, today, onS
           {swatch('bg-amber-50 ring-1 ring-amber-200', 'Tạm nghỉ')}
           {dot('bg-sky-500', 'Ôn lại bài')}
           {dot('bg-amber-500', 'Video ôn tập')}
-          {dot('bg-emerald-800', 'Mốc hoàn thành')}
         </>
       }
     />

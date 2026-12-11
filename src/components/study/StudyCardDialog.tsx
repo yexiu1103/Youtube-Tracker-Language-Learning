@@ -3,11 +3,13 @@ import { insertCard } from '../../lib/cardsApi';
 import { describeError } from '../../lib/supabase';
 import type { ScheduledTask } from '../../lib/studyPlan';
 import type { CardType } from '../../types';
+import type { Language } from '../../lib/languages';
 import Modal from '../Modal';
 import { useToast } from '../Toast';
 import FilterChips from '../watch/FilterChips';
 
 interface StudyCardDialogProps {
+  language: Language;
   /** Bài đang lưu thẻ (null = đóng) */
   task: ScheduledTask | null;
   /** Ghi chú lỗi sai đã có của bài, dùng để điền sẵn */
@@ -17,18 +19,24 @@ interface StudyCardDialogProps {
 
 type Kind = 'mistake' | 'vocab' | 'grammar';
 
+const KIND_DE: Record<Kind, { type: CardType; front: string; frontHint: string; meaning: string; explain: string }> = {
+  mistake: { type: 'syntax', front: 'Câu sai / câu hỏi', frontHint: 'VD: Gestern ich bin ins Kino gegangen', meaning: 'Đáp án đúng', explain: 'Giải thích' },
+  vocab: { type: 'vocab', front: 'Từ vựng', frontHint: 'VD: die Entscheidung, -en', meaning: 'Nghĩa tiếng Việt', explain: 'Ghi chú thêm' },
+  grammar: { type: 'grammar', front: 'Lý thuyết', frontHint: 'VD: Konjunktiv II', meaning: 'Nghĩa tiếng Việt', explain: 'Cách dùng, sắc thái' },
+};
+
 const KIND: Record<Kind, { type: CardType; front: string; frontHint: string; meaning: string; explain: string }> = {
   mistake: { type: 'syntax', front: 'Câu sai / câu hỏi', frontHint: 'VD: 昨日は学校へ行きます', meaning: 'Đáp án đúng', explain: 'Giải thích' },
   vocab: { type: 'vocab', front: 'Từ vựng', frontHint: 'VD: 決める（きめる）', meaning: 'Nghĩa tiếng Việt', explain: 'Ghi chú thêm' },
-  grammar: { type: 'grammar', front: 'Mẫu ngữ pháp', frontHint: 'VD: 〜てしまう', meaning: 'Nghĩa tiếng Việt', explain: 'Cách dùng, sắc thái' },
+  grammar: { type: 'grammar', front: 'Lý thuyết', frontHint: 'VD: 〜てしまう', meaning: 'Nghĩa tiếng Việt', explain: 'Cách dùng, sắc thái' },
 };
 
 const inputCls = 'w-full rounded-lg border border-stone-300 px-3 py-2 text-sm';
 const labelCls = 'mb-1 block text-xs font-medium text-stone-600';
 const orNull = (s: string) => (s.trim() ? s.trim() : null);
 
-/** Lưu lỗi sai / từ vựng / ngữ pháp của 1 bài trong lịch học thành thẻ ôn tập (mục Ghi chú → nhóm "Lịch học"). */
-export default function StudyCardDialog({ task, note, onClose }: StudyCardDialogProps) {
+/** Lưu lỗi sai / từ vựng / lý thuyết của 1 bài trong lịch học thành thẻ ôn tập (mục Ghi chú → nhóm "Lịch học"). */
+export default function StudyCardDialog({ language, task, note, onClose }: StudyCardDialogProps) {
   const toast = useToast();
   const [kind, setKind] = useState<Kind>('mistake');
   const [front, setFront] = useState('');
@@ -47,7 +55,7 @@ export default function StudyCardDialog({ task, note, onClose }: StudyCardDialog
   }, [task, note]);
 
   if (!task) return null;
-  const cfg = KIND[kind];
+  const cfg = (language === 'de' ? KIND_DE : KIND)[kind];
   const source = `${task.track.name} – ${task.label}`;
 
   const save = async (keepOpen: boolean) => {
@@ -70,7 +78,7 @@ export default function StudyCardDialog({ task, note, onClose }: StudyCardDialog
           note: `Nguồn: ${source}`,
           context_sentence: example.trim() || source,
         },
-        'ja',
+        language,
       );
       toast.success('Đã lưu vào Ghi chú để ôn tập');
       if (keepOpen) {
@@ -96,7 +104,7 @@ export default function StudyCardDialog({ task, note, onClose }: StudyCardDialog
           options={[
             { value: 'mistake', label: 'Lỗi sai' },
             { value: 'vocab', label: 'Từ vựng' },
-            { value: 'grammar', label: 'Ngữ pháp' },
+            { value: 'grammar', label: 'Lý thuyết' },
           ]}
         />
         <div>

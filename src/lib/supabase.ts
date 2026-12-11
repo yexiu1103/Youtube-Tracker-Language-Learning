@@ -55,6 +55,12 @@ export function describeError(err: unknown): string {
   if (e.code === '23514' && /card_type/i.test(message)) {
     return 'Database chưa hỗ trợ loại thẻ này. Hãy chạy file supabase/migrations/002_sentence_cards.sql trong Supabase SQL Editor.';
   }
+  if (
+    (['42703', 'PGRST204'].includes(e.code ?? '') && /custom_tasks|custom_tracks|track_meta|study_task_progress.*link|'link'/i.test(message)) ||
+    (e.code === '23514' && /study_plan_settings/i.test(message))
+  ) {
+    return 'Database chưa hỗ trợ giáo trình tự thêm. Hãy chạy file supabase/migrations/007_study_custom_tracks.sql trong Supabase SQL Editor.';
+  }
   // Chỉ khi thiếu cột / bảng (saved_cards cũng có cột next_review_date nên phải xét mã lỗi)
   if (
     ['42703', '42P01', 'PGRST204', 'PGRST205'].includes(e.code ?? '') &&

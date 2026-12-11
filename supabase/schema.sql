@@ -470,14 +470,28 @@ create policy "daily_goals_public_all" on public.daily_goals
 -- 1. Cài đặt lịch (chỉ 1 dòng, id = 1)
 --    pauses: [{ "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }]  — đợt tạm nghỉ, lùi toàn bộ lịch
 --    shifts: [{ "track": "minna_n5", "from_unit": 3, "days": 2 }] — lùi 1 bài và các bài sau của giáo trình đó
+--    custom_tasks: [{ "id", "date", "title", "link" }] — bài học tự thêm (migration 006)
+--    id = 1 tiếng Nhật, id = 2 tiếng Đức; rest_weekday = -1: không có ngày nghỉ chung
+--    custom_tracks: giáo trình người dùng thêm; track_meta: tên / nhóm của giáo trình có sẵn (migration 007)
 create table if not exists public.study_plan_settings (
-  id           int  primary key default 1 check (id = 1),
-  start_date   date not null,
-  rest_weekday int  not null default 0 check (rest_weekday between 0 and 6),
-  pauses       jsonb not null default '[]'::jsonb,
-  shifts       jsonb not null default '[]'::jsonb,
-  updated_at   timestamptz not null default now()
+  id                int  primary key default 1 check (id in (1, 2)),
+  start_date        date not null,
+  rest_weekday      int  not null default 0 check (rest_weekday between -1 and 6),
+  pauses            jsonb not null default '[]'::jsonb,
+  shifts            jsonb not null default '[]'::jsonb,
+  custom_tasks      jsonb not null default '[]'::jsonb,
+  custom_tracks     jsonb not null default '[]'::jsonb,
+  track_meta        jsonb not null default '{}'::jsonb,
+  updated_at        timestamptz not null default now()
 );
+alter table public.study_plan_settings
+  add column if not exists custom_tasks  jsonb not null default '[]'::jsonb,
+  add column if not exists custom_tracks jsonb not null default '[]'::jsonb,
+  add column if not exists track_meta    jsonb not null default '{}'::jsonb;
+alter table public.study_plan_settings drop constraint if exists study_plan_settings_id_check;
+alter table public.study_plan_settings add constraint study_plan_settings_id_check check (id in (1, 2));
+alter table public.study_plan_settings drop constraint if exists study_plan_settings_rest_weekday_check;
+alter table public.study_plan_settings add constraint study_plan_settings_rest_weekday_check check (rest_weekday between -1 and 6);
 
 -- 2. Tiến độ từng bài: task_key = "<mã giáo trình>:<số thứ tự bài, từ 0>", vd. "minna_n5:0"
 create table if not exists public.study_task_progress (
@@ -488,8 +502,10 @@ create table if not exists public.study_task_progress (
   review_mastered  boolean not null default false,
   review_stage     int     not null default 0 check (review_stage between 0 and 4),
   next_review_date date,
+  link             text,
   updated_at       timestamptz not null default now()
 );
+alter table public.study_task_progress add column if not exists link text;
 
 -- App cá nhân 1 người: cho phép đọc/ghi công khai bằng anon key (giống các bảng khác)
 do $$

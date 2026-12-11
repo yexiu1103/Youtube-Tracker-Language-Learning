@@ -3,7 +3,6 @@ import { Trash2 } from 'lucide-react';
 import { addDays } from '../../lib/srs';
 import { formatShortDate } from '../../lib/videoReview';
 import { WEEKDAY_NAMES, trackName, type StudySettings } from '../../lib/studyPlan';
-import { TRACK_BY_ID } from '../../lib/studyCurriculum';
 import type { StudyPlan } from '../../hooks/useStudyPlan';
 import Modal from '../Modal';
 import { useToast } from '../Toast';
@@ -63,6 +62,7 @@ export default function StudySettingsDialog({ open, plan, today, onClose }: Stud
   return (
     <Modal open={open} title="Cài đặt lịch học" onClose={onClose} locked={busy}>
       <div className="space-y-6">
+        {plan.language === 'ja' && (
         <section className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -87,6 +87,7 @@ export default function StudySettingsDialog({ open, plan, today, onClose }: Stud
             Lưu
           </button>
         </section>
+        )}
 
         <section className="space-y-3">
           <h3 className="text-sm font-semibold text-stone-800">Tạm nghỉ / lùi toàn bộ lịch</h3>
@@ -143,7 +144,7 @@ export default function StudySettingsDialog({ open, plan, today, onClose }: Stud
               {settings.shifts.map((s) => (
                 <li key={`${s.track}:${s.from_unit}:${s.only ? 1 : 0}`} className="flex items-center gap-2 px-3 py-2 text-sm">
                   <span className="flex-1 text-stone-700">
-                    {trackName(s.track)} – {TRACK_BY_ID.get(s.track)?.units[s.from_unit] ?? `bài ${s.from_unit + 1}`}: {s.days > 0 ? '+' : ''}{s.days} ngày học{s.only ? ' (chỉ bài này)' : ' (cả giáo trình)'}
+                    {trackName(s.track, plan.schedule)} – {plan.schedule?.trackById.get(s.track)?.units[s.from_unit] ?? `bài ${s.from_unit + 1}`}: {s.days > 0 ? '+' : ''}{s.days} ngày học{s.only ? ' (chỉ bài này)' : ' (cả giáo trình)'}
                   </span>
                   <button
                     type="button"
